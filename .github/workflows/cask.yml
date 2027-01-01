@@ -23,24 +23,30 @@ jobs:
       HOMEBREW_NO_ANALYTICS: "1"
     steps:
       - name: Checkout repository
+        if: always()
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
       - name: Style check (brew style)
+        if: always()
         run: brew style Casks/
 
+      # Langkah di bawah tetap dijalankan meski brew style gagal, supaya hasilnya terlihat semua.
       # Tap dipasang sebagai symlink ke checkout ini supaya brew audit bisa memakai nama afifulh/tap.
       - name: Link this repository as tap afifulh/tap
+        if: always()
         run: |
           TAP_DIR="$(brew --repository)/Library/Taps/afifulh/homebrew-tap"
           mkdir -p "$(dirname "$TAP_DIR")"
           ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
 
       - name: Audit cask (brew audit --cask --online)
+        if: always()
         run: brew audit --cask --online afifulh/tap/niscalascp
 
       - name: Cocokkan version dan SHA-256 dengan SHA256SUMS.txt rilis
+        if: always()
         run: |
           info="$(brew info --cask --json=v2 afifulh/tap/niscalascp)"
           version="$(jq -r '.casks[0].version' <<<"$info")"
@@ -62,4 +68,5 @@ jobs:
 
       # brew fetch memverifikasi SHA-256 unduhan dari URL cask. Unduhan tidak dijalankan.
       - name: Verifikasi unduhan cask (brew fetch)
+        if: always()
         run: brew fetch --cask afifulh/tap/niscalascp
