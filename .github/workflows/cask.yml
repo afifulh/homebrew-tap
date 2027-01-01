@@ -1,0 +1,65 @@
+name: Cask checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Style check (brew style)
+        run: brew style Casks/
+
+      # Tap dipasang sebagai symlink ke checkout ini supaya brew audit bisa memakai nama afifulh/tap.
+      - name: Link this repository as tap afifulh/tap
+        run: |
+          TAP_DIR="$(brew --repository)/Library/Taps/afifulh/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+
+      - name: Audit cask (brew audit --cask --online)
+        run: brew audit --cask --online afifulh/tap/niscalascp
+
+      - name: Cocokkan version dan SHA-256 dengan SHA256SUMS.txt rilis
+        run: |
+          info="$(brew info --cask --json=v2 afifulh/tap/niscalascp)"
+          version="$(jq -r '.casks[0].version' <<<"$info")"
+          cask_sha="$(jq -r '.casks[0].sha256' <<<"$info")"
+          dmg="NiscalaSCP-${version}-arm64.dmg"
+          url="https://github.com/afifulh/NiscalaSCP/releases/download/v${version}/SHA256SUMS.txt"
+          curl -fsSL --proto '=https' --tlsv1.2 "$url" -o SHA256SUMS.txt
+          release_sha="$(awk -v f="$dmg" '$2 == f { print $1 }' SHA256SUMS.txt)"
+          echo "cask version: $version  dmg: $dmg"
+          if [[ -z "$release_sha" ]]; then
+            echo "GAGAL: $dmg tidak ada di SHA256SUMS.txt rilis v$version"
+            exit 1
+          fi
+          if [[ "$cask_sha" != "$release_sha" ]]; then
+            echo "GAGAL: sha256 cask ($cask_sha) tidak sama dengan rilis ($release_sha)"
+            exit 1
+          fi
+          echo "sha256 cocok: $cask_sha"
+
+      # brew fetch memverifikasi SHA-256 unduhan dari URL cask. Unduhan tidak dijalankan.
+      - name: Verifikasi unduhan cask (brew fetch)
+        run: brew fetch --cask afifulh/tap/niscalascp
