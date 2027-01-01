@@ -41,6 +41,12 @@ jobs:
           mkdir -p "$(dirname "$TAP_DIR")"
           ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
 
+      # Homebrew menolak memuat cask dari tap yang belum dipercaya. Tap ini adalah checkout repo ini
+      # (runner sekali pakai, token read-only, tanpa secret). Lihat catatan keamanan di deskripsi PR.
+      - name: Percayai tap afifulh/tap untuk pemeriksaan
+        if: always()
+        run: brew trust afifulh/tap
+
       - name: Audit cask (brew audit --cask --online)
         if: always()
         run: brew audit --cask --online afifulh/tap/niscalascp
