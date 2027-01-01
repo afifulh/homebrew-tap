@@ -1,0 +1,80 @@
+name: Cask checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Style check (brew style)
+        if: ${{ !cancelled() }}
+        # Cop Cask/InstallSteps dikecualikan: postflight lama dipertahankan sampai owner memutuskan.
+        # Migrasi ke postflight_steps ditargetkan sebelum 2027-12-11 (tenggat Homebrew untuk tap pihak ketiga).
+        # Direktif rubocop dalam berkas cask tidak diizinkan Homebrew, jadi pengecualian dilakukan di sini.
+        run: brew style --except-cops=Cask/InstallSteps Casks/
+
+      # Langkah di bawah tetap dijalankan meski brew style gagal, supaya hasilnya terlihat semua.
+      # Tap dipasang sebagai symlink ke checkout ini supaya brew audit bisa memakai nama afifulh/tap.
+      - name: Link this repository as tap afifulh/tap
+        if: ${{ !cancelled() }}
+        run: |
+          TAP_DIR="$(brew --repository)/Library/Taps/afifulh/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+
+      # Homebrew menolak memuat cask dari tap yang belum dipercaya. Tap ini adalah checkout repo ini
+      # (runner sekali pakai, token read-only, tanpa secret). Lihat catatan keamanan di deskripsi PR.
+      - name: Percayai tap afifulh/tap untuk pemeriksaan
+        if: ${{ !cancelled() }}
+        run: brew trust afifulh/tap
+
+      - name: Audit cask (brew audit --cask --online)
+        if: ${{ !cancelled() }}
+        run: brew audit --cask --online afifulh/tap/niscalascp
+
+      - name: Cocokkan version dan SHA-256 dengan SHA256SUMS.txt rilis
+        if: ${{ !cancelled() }}
+        run: |
+          info="$(brew info --cask --json=v2 afifulh/tap/niscalascp)"
+          version="$(jq -r '.casks[0].version' <<<"$info")"
+          cask_sha="$(jq -r '.casks[0].sha256' <<<"$info")"
+          dmg="NiscalaSCP-${version}-arm64.dmg"
+          url="https://github.com/afifulh/NiscalaSCP/releases/download/v${version}/SHA256SUMS.txt"
+          curl -fsSL --proto '=https' --tlsv1.2 "$url" -o SHA256SUMS.txt
+          release_sha="$(awk -v f="$dmg" '$2 == f { print $1 }' SHA256SUMS.txt)"
+          echo "cask version: $version  dmg: $dmg"
+          if [[ -z "$release_sha" ]]; then
+            echo "GAGAL: $dmg tidak ada di SHA256SUMS.txt rilis v$version"
+            exit 1
+          fi
+          if [[ "$cask_sha" != "$release_sha" ]]; then
+            echo "GAGAL: sha256 cask ($cask_sha) tidak sama dengan rilis ($release_sha)"
+            exit 1
+          fi
+          echo "sha256 cocok: $cask_sha"
+
+      # brew fetch memverifikasi SHA-256 unduhan dari URL cask. Unduhan tidak dijalankan.
+      - name: Verifikasi unduhan cask (brew fetch)
+        if: ${{ !cancelled() }}
+        run: brew fetch --cask afifulh/tap/niscalascp

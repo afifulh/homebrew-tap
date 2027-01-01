@@ -2,6 +2,10 @@
 
 Official Homebrew tap for [NiscalaSCP](https://github.com/afifulh/NiscalaSCP).
 
+## Requirements
+
+macOS 14 (Sonoma) or later on Apple silicon (arm64). Intel Macs are not supported.
+
 ## Install
 
 ```bash

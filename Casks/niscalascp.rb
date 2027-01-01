@@ -4,7 +4,7 @@ cask "niscalascp" do
 
   url "https://github.com/afifulh/NiscalaSCP/releases/download/v#{version}/NiscalaSCP-#{version}-arm64.dmg"
   name "NiscalaSCP"
-  desc "Native macOS dual-pane file transfer client & SSH terminal inspired by WinSCP"
+  desc "Native dual-pane file transfer client & SSH terminal inspired by WinSCP"
   homepage "https://github.com/afifulh/NiscalaSCP"
 
   livecheck do
@@ -13,7 +13,7 @@ cask "niscalascp" do
   end
 
   depends_on arch: :arm64
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "NiscalaSCP.app"
 
