@@ -14,7 +14,7 @@ Panduan untuk agen AI dan kontributor otomatis di repo tap Homebrew ini.
 ## Cask `niscalascp`
 
 - `version` dan `sha256` harus sama dengan aset DMG pada rilis `afifulh/NiscalaSCP` yang ditunjuk maintainer. Cocokkan dengan `SHA256SUMS.txt` di rilis itu, jangan menghitung dari file lokal.
-- Syarat sistem harus sama dengan minimum NiscalaSCP: `depends_on arch: :arm64` dan `depends_on macos: :sonoma` (macOS 14).
+- Syarat sistem harus sama dengan minimum NiscalaSCP: `depends_on arch: :arm64` dan `depends_on macos: :tahoe` (macOS 26).
 - `zap` hanya menghapus lokasi milik aplikasi.
 - `postflight` yang menghapus atribut karantina hanya dipakai bila maintainer menyetujuinya.
 
