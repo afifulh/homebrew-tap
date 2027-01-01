@@ -17,12 +17,10 @@ cask "niscalascp" do
 
   app "NiscalaSCP.app"
 
-  # rubocop:disable Cask/InstallSteps -- postflight lama dipertahankan. Migrasi ke postflight_steps sebelum 2027-12-11 (tenggat Homebrew untuk tap pihak ketiga). Keputusan owner 2027-01-01.
   postflight do
     system_command "/usr/bin/xattr",
                    args: ["-cr", "#{appdir}/NiscalaSCP.app"]
   end
-  # rubocop:enable Cask/InstallSteps
 
   zap trash: [
     "~/Library/Application Support/NiscalaSCP",

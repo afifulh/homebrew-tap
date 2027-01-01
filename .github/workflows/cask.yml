@@ -29,7 +29,10 @@ jobs:
 
       - name: Style check (brew style)
         if: ${{ !cancelled() }}
-        run: brew style Casks/
+        # Cop Cask/InstallSteps dikecualikan: postflight lama dipertahankan sampai owner memutuskan.
+        # Migrasi ke postflight_steps ditargetkan sebelum 2027-12-11 (tenggat Homebrew untuk tap pihak ketiga).
+        # Direktif rubocop dalam berkas cask tidak diizinkan Homebrew, jadi pengecualian dilakukan di sini.
+        run: brew style --except-cops=Cask/InstallSteps Casks/
 
       # Langkah di bawah tetap dijalankan meski brew style gagal, supaya hasilnya terlihat semua.
       # Tap dipasang sebagai symlink ke checkout ini supaya brew audit bisa memakai nama afifulh/tap.
